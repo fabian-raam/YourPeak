@@ -15,7 +15,7 @@ from cuentas.api import (
 from cuentas.views import _spring_request
 
 
-def _reenviar_a_spring(request, ruta, metodo, mensaje_error, datos=None, status_exito=200):
+def _reenviar_a_spring(request, ruta, metodo, mensaje_error, datos=None, status_exito=200, timeout=5):
     """Valida la sesión activa y reenvía la operación a Spring."""
     id_usuario, respuesta_error = _validar_cliente_activo(request)
     if respuesta_error:
@@ -27,6 +27,7 @@ def _reenviar_a_spring(request, ruta, metodo, mensaje_error, datos=None, status_
             payload=datos,
             headers=_headers_cliente(id_usuario),
             method=metodo,
+            timeout=timeout,
         )
     except HTTPError as excepcion:
         return spring_error(excepcion)
@@ -99,4 +100,56 @@ def ingesta(request, id_ingesta):
         'No se pudo actualizar o eliminar el consumo.',
         datos,
         status_exito=204 if request.method == 'DELETE' else 200,
+    )
+
+
+@require_http_methods(['GET', 'POST'])
+def exclusiones(request):
+    """Lista o agrega alergias y preferencias alimentarias del cliente."""
+    datos = None
+    if request.method == 'POST':
+        datos = objeto_json(request)
+        nombre = datos.get('nombre') if datos else None
+        tipo = datos.get('tipo') if datos else None
+        if not isinstance(nombre, str) or not 2 <= len(nombre.strip()) <= 80:
+            return error('Escribe el alimento o ingrediente (2 a 80 caracteres).', campos={'nombre': 'Entre 2 y 80 caracteres.'})
+        if tipo not in ('ALERGIA', 'PREFERENCIA'):
+            return error('Indica si es alergia o preferencia.', campos={'tipo': 'Elige alergia o preferencia.'})
+        datos = {'nombre': nombre.strip(), 'tipo': tipo}
+    return _reenviar_a_spring(
+        request,
+        '/api/cliente/nutricion/exclusiones',
+        request.method,
+        'No se pudo actualizar tu lista de exclusiones.',
+        datos,
+        status_exito=201 if request.method == 'POST' else 200,
+    )
+
+
+@require_http_methods(['DELETE'])
+def exclusion(request, id_exclusion):
+    """Quita un alimento de la lista del cliente; Spring verifica que le pertenezca."""
+    return _reenviar_a_spring(
+        request,
+        f'/api/cliente/nutricion/exclusiones/{id_exclusion}',
+        'DELETE',
+        'No se pudo quitar el alimento de tu lista.',
+        status_exito=204,
+    )
+
+
+@require_http_methods(['POST'])
+def sugerencias(request):
+    """Pide ideas de comida que respeten las exclusiones; la IA puede tardar unos segundos."""
+    datos = objeto_json(request) or {}
+    momento = datos.get('momento')
+    if momento not in (None, 'DESAYUNO', 'ALMUERZO', 'CENA', 'SNACK'):
+        return error('Elige desayuno, almuerzo, cena o snack.')
+    return _reenviar_a_spring(
+        request,
+        '/api/cliente/nutricion/sugerencias',
+        'POST',
+        'No se pudieron preparar las sugerencias.',
+        {'momento': momento},
+        timeout=40,
     )

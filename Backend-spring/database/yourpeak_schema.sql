@@ -181,6 +181,19 @@ CREATE TABLE registro_ingesta (                               -- [Fase 1] HU-13:
   CONSTRAINT ck_ingesta_cant CHECK (cantidad_g > 0)
 ) ENGINE=InnoDB;
 
+-- Alergias y preferencias alimentarias del cliente: la IA no sugiere estos alimentos.
+CREATE TABLE exclusion_alimentaria (
+  id_exclusion     BIGINT       NOT NULL AUTO_INCREMENT,
+  id_cliente       BIGINT       NOT NULL,
+  nombre           VARCHAR(80)  NOT NULL,
+  tipo             VARCHAR(15)  NOT NULL,
+  fecha_registro   DATETIME     NOT NULL,
+  PRIMARY KEY (id_exclusion),
+  KEY idx_exclusion_cliente (id_cliente),
+  CONSTRAINT fk_exclusion_cliente FOREIGN KEY (id_cliente) REFERENCES cliente (id_cliente),
+  CONSTRAINT ck_exclusion_tipo CHECK (tipo IN ('ALERGIA', 'PREFERENCIA'))
+) ENGINE=InnoDB;
+
 -- =====================================================================
 -- 4. ENTRENAMIENTO GENERADO POR IA (HU-11)                 [Fase 2]
 --    Una rutina semanal activa por cliente; las anteriores quedan como historial (estado INACTIVO)

@@ -178,6 +178,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/cliente/solicitud").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/cliente/solicitud").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/cliente/asistente").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/cliente/nutricion/exclusiones").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/cliente/nutricion/exclusiones").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/cliente/nutricion/exclusiones/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/cliente/nutricion/sugerencias").permitAll()
                         .anyRequest().denyAll()
                 );
 

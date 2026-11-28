@@ -1,7 +1,11 @@
 package com.yourpeak.backend.controller;
 
+import com.yourpeak.backend.dto.ExclusionAlimentariaRequest;
 import com.yourpeak.backend.dto.RegistrarIngestaRequest;
+import com.yourpeak.backend.dto.SugerenciaComidaRequest;
+import com.yourpeak.backend.service.ExclusionAlimentariaService;
 import com.yourpeak.backend.service.NutricionService;
+import com.yourpeak.backend.service.SugerenciaComidaService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -21,9 +25,54 @@ public class NutricionController {
     private String internalApiKey;
 
     private final NutricionService nutricionService;
+    private final ExclusionAlimentariaService exclusionService;
+    private final SugerenciaComidaService sugerenciaService;
 
-    public NutricionController(NutricionService nutricionService) {
+    public NutricionController(NutricionService nutricionService, ExclusionAlimentariaService exclusionService,
+                               SugerenciaComidaService sugerenciaService) {
         this.nutricionService = nutricionService;
+        this.exclusionService = exclusionService;
+        this.sugerenciaService = sugerenciaService;
+    }
+
+    /** Alergias y preferencias que la IA y las sugerencias deben respetar. */
+    @GetMapping("/exclusiones")
+    public ResponseEntity<?> listarExclusiones(
+            @RequestHeader(value = "X-Internal-Api-Key", required = false) String apiKey,
+            @RequestHeader(value = "X-Client-User-Id", required = false) Long idUsuario) {
+        ResponseEntity<Map<String, String>> error = validarSolicitud(apiKey, idUsuario);
+        return error != null ? error : ResponseEntity.ok(exclusionService.listar(idUsuario));
+    }
+
+    @PostMapping("/exclusiones")
+    public ResponseEntity<?> agregarExclusion(
+            @Valid @RequestBody ExclusionAlimentariaRequest request,
+            @RequestHeader(value = "X-Internal-Api-Key", required = false) String apiKey,
+            @RequestHeader(value = "X-Client-User-Id", required = false) Long idUsuario) {
+        ResponseEntity<Map<String, String>> error = validarSolicitud(apiKey, idUsuario);
+        return error != null ? error : ResponseEntity.status(HttpStatus.CREATED).body(exclusionService.agregar(idUsuario, request));
+    }
+
+    @DeleteMapping("/exclusiones/{idExclusion}")
+    public ResponseEntity<?> eliminarExclusion(
+            @PathVariable Long idExclusion,
+            @RequestHeader(value = "X-Internal-Api-Key", required = false) String apiKey,
+            @RequestHeader(value = "X-Client-User-Id", required = false) Long idUsuario) {
+        ResponseEntity<Map<String, String>> error = validarSolicitud(apiKey, idUsuario);
+        if (error != null) return error;
+        exclusionService.eliminar(idUsuario, idExclusion);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Ideas de comida según lo que falta hoy, sin los alimentos excluidos. */
+    @PostMapping("/sugerencias")
+    public ResponseEntity<?> sugerir(
+            @Valid @RequestBody(required = false) SugerenciaComidaRequest request,
+            @RequestHeader(value = "X-Internal-Api-Key", required = false) String apiKey,
+            @RequestHeader(value = "X-Client-User-Id", required = false) Long idUsuario) {
+        ResponseEntity<Map<String, String>> error = validarSolicitud(apiKey, idUsuario);
+        return error != null ? error : ResponseEntity.ok(
+                sugerenciaService.sugerir(idUsuario, request == null ? null : request.momento()));
     }
 
     @GetMapping("/alimentos")
