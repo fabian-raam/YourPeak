@@ -79,12 +79,17 @@ import java.util.Locale
 import java.util.TimeZone
 
 @Composable
-fun NutricionScreen(idUsuario: Long?, repository: NutricionRepository) {
+fun NutricionScreen(idUsuario: Long?, repository: NutricionRepository, alAbrirCoach: (String) -> Unit = {}) {
     val viewModel: NutricionViewModel = viewModel(
         key = "nutricion-$idUsuario",
         factory = NutricionViewModel.factory(repository, idUsuario)
     )
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val preferenciasViewModel: PreferenciasNutricionViewModel = viewModel(
+        key = "preferencias-$idUsuario",
+        factory = PreferenciasNutricionViewModel.factory(repository, idUsuario)
+    )
+    val preferencias by preferenciasViewModel.estado.collectAsStateWithLifecycle()
     var mostrarSelectorAlimento by remember { mutableStateOf(false) }
     var mostrarCalendario by remember { mutableStateOf(false) }
     var mostrarFormulario by remember { mutableStateOf(false) }
@@ -232,6 +237,18 @@ fun NutricionScreen(idUsuario: Long?, repository: NutricionRepository) {
             )
         }
 
+        Spacer(Modifier.height(12.dp))
+        PreferenciasNutricion(
+            estado = preferencias,
+            alCambiarNombre = preferenciasViewModel::cambiarNombre,
+            alCambiarTipo = preferenciasViewModel::cambiarTipo,
+            alAgregar = preferenciasViewModel::agregar,
+            alEliminar = preferenciasViewModel::eliminar,
+            alCambiarMomento = preferenciasViewModel::cambiarMomento,
+            alSugerir = preferenciasViewModel::sugerir,
+            alSeguirConCoach = alAbrirCoach
+        )
+
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             TituloSeccion(if (estado.esHoy) "REGISTRADO HOY" else "REGISTRADO", Modifier.weight(1f))
@@ -274,6 +291,7 @@ fun NutricionScreen(idUsuario: Long?, repository: NutricionRepository) {
     if (mostrarSelectorAlimento) {
         SelectorAlimentoBottomSheet(
             alimentos = estado.alimentos,
+            exclusiones = preferencias.exclusiones,
             busquedaInicial = estado.busqueda,
             cambiarBusqueda = viewModel::buscar,
             seleccionar = { id ->
@@ -552,6 +570,7 @@ private fun EtiquetaNutricion(texto: String) {
 @Composable
 private fun SelectorAlimentoBottomSheet(
     alimentos: List<AlimentoNutricionResponse>,
+    exclusiones: List<com.ramirez.yourpeak.data.model.ExclusionAlimentaria>,
     busquedaInicial: String,
     cambiarBusqueda: (String) -> Unit,
     seleccionar: (Int) -> Unit,
@@ -622,7 +641,13 @@ private fun SelectorAlimentoBottomSheet(
                             Column(
                                 modifier = Modifier.fillMaxWidth().clickable { seleccionar(id) }.padding(vertical = 10.dp)
                             ) {
-                                Text(alimento.nombre.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(alimento.nombre.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    // Avisa si el alimento está en la lista de alergias o preferencias.
+                                    com.ramirez.yourpeak.domain.exclusionPara(alimento.nombre, exclusiones)?.let { exclusion ->
+                                        EtiquetaNutricion(if (exclusion.esAlergia) "⚠ Alergia" else "En tu lista")
+                                    }
+                                }
                                 Text(
                                     "Porción base ${formatearNumero(alimento.porcionBaseG ?: BigDecimal.ZERO)} g · ${formatearNumero(alimento.kcal ?: BigDecimal.ZERO)} kcal",
                                     fontSize = 13.sp,

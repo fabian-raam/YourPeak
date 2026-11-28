@@ -50,3 +50,33 @@ data class RegistrarIngestaRequest(
     val idAlimento: Int,
     val cantidadG: BigDecimal
 )
+
+/** Alimento que el cliente evita: tipo ALERGIA o PREFERENCIA. */
+data class ExclusionAlimentaria(
+    val idExclusion: Long,
+    val nombre: String,
+    val tipo: String,
+    val fechaRegistro: String? = null
+) {
+    val esAlergia get() = tipo == "ALERGIA"
+}
+
+data class ExclusionAlimentariaRequest(val nombre: String, val tipo: String)
+
+data class SugerenciaComidaRequest(val momento: String?)
+
+data class SugerenciaComidaResponse(
+    val fuente: String?,
+    val momento: String?,
+    val mensaje: String?,
+    val opciones: List<OpcionComida>? = null,
+    val kcalRestantes: Int = 0,
+    val proteinaRestanteG: Int = 0
+)
+
+data class OpcionComida(
+    val titulo: String?,
+    val descripcion: String?,
+    val alimentos: List<String>? = null,
+    val kcalAprox: Int? = null
+)

@@ -23,6 +23,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import com.ramirez.yourpeak.ui.theme.Azul
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -72,13 +77,24 @@ fun HomeScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val app = LocalContext.current.applicationContext as? YourPeakApp
 
+    // Al cerrar el coach se vuelve a la pantalla desde la que se abrió.
+    var seccionAnterior by rememberSaveable { mutableStateOf(SeccionCliente.INICIO) }
+    var preguntaCoach by rememberSaveable { mutableStateOf<String?>(null) }
+    val abrirCoach: (String?) -> Unit = { pregunta ->
+        seccionAnterior = estado.seccionSeleccionada
+        preguntaCoach = pregunta
+        viewModel.seleccionarSeccion(SeccionCliente.ASISTENTE)
+    }
+
     // El chat ocupa toda la pantalla para dejar sitio al teclado.
     if (estado.seccionSeleccionada == SeccionCliente.ASISTENTE && app != null) {
         AsistenteScreen(
             nombre = usuario.nombre,
             idUsuario = usuario.idUsuario,
             repository = app.asistenteRepository,
-            alVolver = { viewModel.seleccionarSeccion(SeccionCliente.INICIO) }
+            preguntaInicial = preguntaCoach,
+            alUsarPreguntaInicial = { preguntaCoach = null },
+            alVolver = { viewModel.seleccionarSeccion(seccionAnterior) }
         )
         return
     }
@@ -97,20 +113,6 @@ fun HomeScreen(
                     )
                 },
                 actions = {
-                    Surface(
-                        onClick = { viewModel.seleccionarSeccion(SeccionCliente.ASISTENTE) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF16233D),
-                        border = BorderStroke(1.dp, Color(0xFF2B4A80))
-                    ) {
-                        Text(
-                            "✦ Coach IA",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
                     IconButton(onClick = { viewModel.seleccionarSeccion(SeccionCliente.PERFIL) }) {
                         Surface(
                             modifier = Modifier.size(42.dp),
@@ -130,6 +132,19 @@ fun HomeScreen(
                 NavegacionPrincipal(
                     seccionSeleccionada = estado.seccionSeleccionada,
                     alSeleccionar = viewModel::seleccionarSeccion
+                )
+            }
+        },
+        floatingActionButton = {
+            // El coach está a mano en todas las pantallas del cliente, salvo Perfil y Membresía.
+            if (estado.seccionSeleccionada !in setOf(SeccionCliente.PERFIL, SeccionCliente.MEMBRESIA) && app != null) {
+                ExtendedFloatingActionButton(
+                    onClick = { abrirCoach(null) },
+                    containerColor = Azul,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(28.dp),
+                    icon = { Text("✦", fontSize = 18.sp) },
+                    text = { Text("Coach IA", fontWeight = FontWeight.Bold) }
                 )
             }
         },
@@ -231,7 +246,8 @@ fun HomeScreen(
                             alCerrarSesion = alCerrarSesion,
                             alIrADisponibilidad = {
                                 viewModel.seleccionarSeccion(SeccionCliente.DISPONIBILIDAD)
-                            }
+                            },
+                            alAbrirCoach = { abrirCoach(it) }
                         )
                     }
                     if (estado.seccionSeleccionada == SeccionCliente.INICIO || estado.seccionSeleccionada in seccionesEntrenamiento || estado.seccionSeleccionada == SeccionCliente.NUTRICION || estado.seccionSeleccionada == SeccionCliente.PROGRESO || estado.seccionSeleccionada == SeccionCliente.MEMBRESIA || estado.seccionSeleccionada == SeccionCliente.PERFIL) {
@@ -371,7 +387,8 @@ private fun ContenidoSeccion(
     perfilRepository: com.ramirez.yourpeak.data.repository.PerfilRepository?,
     alIrASeccion: (SeccionCliente) -> Unit,
     alCerrarSesion: () -> Unit,
-    alIrADisponibilidad: () -> Unit
+    alIrADisponibilidad: () -> Unit,
+    alAbrirCoach: (String) -> Unit = {}
 ) {
     when (seccion) {
         SeccionCliente.INICIO -> {
@@ -414,7 +431,7 @@ private fun ContenidoSeccion(
             descripcion = "Aquí podrás indicar los días y horarios en los que puedes entrenar."
         )
         SeccionCliente.NUTRICION -> nutricionRepository?.let {
-            NutricionScreen(usuario.idUsuario, it)
+            NutricionScreen(usuario.idUsuario, it, alAbrirCoach = alAbrirCoach)
         } ?: SeccionProximamente(
             titulo = "Nutrición",
             descripcion = "Aquí podrás registrar tus alimentos y revisar tus consumos diarios."
