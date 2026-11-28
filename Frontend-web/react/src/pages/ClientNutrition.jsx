@@ -2,13 +2,16 @@ import ClientToast from '../components/ClientToast'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import NutritionSummary from '../components/NutritionSummary'
+import NutritionPreferences from '../components/NutritionPreferences'
 import {
   createIntake,
   deleteIntake,
   getNutritionDay,
+  listExclusions,
   listNutritionFoods,
   updateIntake,
 } from '../services/nutrition'
+import { matchingExclusion } from '../utils/foodExclusions'
 import './ClientNutrition.css'
 
 const localDate = (date = new Date()) => {
@@ -56,6 +59,20 @@ export default function ClientNutrition({ onExpired }) {
   const [editingQuantity, setEditingQuantity] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [exclusions, setExclusions] = useState([])
+  const [loadingExclusions, setLoadingExclusions] = useState(true)
+  const [exclusionsError, setExclusionsError] = useState('')
+
+  useEffect(() => {
+    let current = true
+    listExclusions().then(result => { if (current) setExclusions(result) })
+      .catch(err => {
+        if (!current) return
+        if (err.status === 401) onExpired()
+        else setExclusionsError(err.message || 'No se pudo consultar tu lista.')
+      }).finally(() => { if (current) setLoadingExclusions(false) })
+    return () => { current = false }
+  }, [onExpired])
 
   useEffect(() => {
     let current = true
@@ -220,6 +237,9 @@ export default function ClientNutrition({ onExpired }) {
       {loadingDay && <p role="status">Cargando resumen…</p>}
     </NutritionSummary>
 
+    <NutritionPreferences exclusions={exclusions} loading={loadingExclusions} loadError={exclusionsError}
+      onChange={setExclusions} onExpired={onExpired} />
+
     {isToday && showRegister && <dialog className="nutrition-dialog" ref={registration} aria-labelledby="nutrition-register-title"
       onClose={() => { setShowRegister(false); setError('') }}
       onCancel={event => { if (saving) event.preventDefault() }}>
@@ -249,7 +269,12 @@ export default function ClientNutrition({ onExpired }) {
               <input type="radio" className="sr-only" name="nutrition-food" value={food.idAlimento}
                 checked={foodId === String(food.idAlimento)} onChange={event => setFoodId(event.target.value)} required />
               <span className="nutrition-food-option-main"><Icon name={foodId === String(food.idAlimento) ? 'check' : 'food'} />
-                <strong>{food.nombre}</strong></span>
+                <strong>{food.nombre}</strong>
+                {(() => {
+                  const match = matchingExclusion(food.nombre, exclusions)
+                  return match && <span className={`nutrition-exclusion-badge ${match.tipo === 'ALERGIA' ? 'is-allergy' : 'is-pref'}`}
+                    title={`Está en tu lista: ${match.nombre}`}>{match.tipo === 'ALERGIA' ? 'Alergia' : 'En tu lista'}</span>
+                })()}</span>
               <small>{amountLabel(food.kcal)} kcal / {amountLabel(food.porcionBaseG)} g</small>
             </label>)}
             {visibleFoods.length === 0 && <p className="nutrition-food-note" role="status">

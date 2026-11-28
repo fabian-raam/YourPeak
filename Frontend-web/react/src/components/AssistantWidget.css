@@ -1,0 +1,100 @@
+/* Coach con IA flotante · disponible en las pantallas del cliente */
+.aw-launcher {
+  position: fixed;
+  z-index: 40;
+  right: 28px;
+  bottom: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 0 20px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #2166e8, #4f8bf2);
+  box-shadow: 0 14px 30px #2166e855, 0 2px 6px #0b0d1233;
+  font: 700 15px 'IBM Plex Sans', sans-serif;
+  cursor: pointer;
+}
+.aw-launcher:hover { background: linear-gradient(135deg, #1856c8, #3f7de8); }
+.aw-launcher:focus-visible { outline: 3px solid #7bc41f; outline-offset: 3px; }
+.aw-launcher svg { width: 22px; height: 22px; }
+.aw-launcher.is-open { width: 56px; padding: 0; justify-content: center; background: #0b0d12; }
+
+.aw-panel {
+  position: fixed;
+  z-index: 40;
+  right: 28px;
+  bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  width: min(410px, calc(100vw - 32px));
+  height: min(620px, calc(100svh - 130px));
+  overflow: hidden;
+  border: 1px solid #e2e4e9;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 30px 70px #0b0d1240;
+  animation: aw-rise .18s ease-out;
+}
+@keyframes aw-rise { from { opacity: 0; transform: translateY(12px); } }
+
+.aw-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 16px; color: #fff; background: radial-gradient(120% 160% at 100% 0%, #1a2a4a 0%, #0b0d12 60%); }
+.aw-head > div { flex: 1; min-width: 0; }
+.aw-head h2 { margin: 0; font: 800 20px/1.1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.aw-head p { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: #ffffffb3; font-size: 12.5px; }
+.aw-avatar { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #2166e8, #5d93f0); }
+.aw-avatar svg { width: 19px; height: 19px; }
+.aw-dot { width: 7px; height: 7px; border-radius: 50%; background: #7bc41f; }
+.aw-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff2e; border-radius: 10px; color: #fff; background: #ffffff12; cursor: pointer; }
+.aw-icon:hover:not(:disabled) { background: #ffffff26; }
+.aw-icon svg { width: 17px; height: 17px; }
+
+.aw-messages { display: flex; flex: 1; flex-direction: column; gap: 10px; overflow-y: auto; padding: 16px 14px; background: #f7f8fa; }
+.aw-welcome { display: grid; gap: 8px; margin: auto 0; }
+.aw-welcome h3 { margin: 0; font: 800 24px/1.05 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.aw-welcome p { margin: 0; color: #5f6673; font-size: 14px; line-height: 1.5; }
+.aw-suggestions { display: grid; gap: 6px; margin-top: 6px; }
+.aw-suggestions button { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid #e2e4e9; border-radius: 12px; color: #0b0d12; background: #fff; font: 500 13.5px/1.35 'IBM Plex Sans', sans-serif; text-align: left; cursor: pointer; }
+.aw-suggestions button:hover:not(:disabled) { border-color: #2166e8; background: #f3f7ff; }
+.aw-suggestions svg { width: 17px; height: 17px; flex: none; color: #2166e8; }
+
+.aw-msg { display: flex; max-width: 88%; }
+.aw-msg.is-user { align-self: flex-end; }
+.aw-bubble { min-width: 0; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.aw-bubble p { margin: 0; }
+.aw-bubble p + p, .aw-bubble ul + p, .aw-bubble p + ul { margin-top: 7px; }
+.aw-bubble ul { margin: 0; padding-left: 18px; }
+.is-user .aw-bubble { border-bottom-right-radius: 5px; color: #fff; background: #2166e8; white-space: pre-wrap; }
+.is-bot .aw-bubble { border: 1px solid #e2e4e9; border-bottom-left-radius: 5px; color: #0b0d12; background: #fff; }
+.is-off .aw-bubble { border-color: #f0dca7; color: #6b4b00; background: #fdf8ea; }
+.is-error .aw-bubble { border-color: #efc2bd; color: #8f2824; background: #fff0ee; }
+.aw-retry { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; padding: 5px 9px; border: 1px solid #e6a8a5; border-radius: 9px; color: #8f2824; background: #fff; font: 600 12.5px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.aw-retry svg { width: 13px; height: 13px; }
+.aw-typing { display: flex; gap: 5px; padding: 13px 14px; }
+.aw-typing i { width: 7px; height: 7px; border-radius: 50%; background: #9aa1ad; animation: aw-bounce 1s infinite ease-in-out; }
+.aw-typing i:nth-child(2) { animation-delay: .15s; }
+.aw-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes aw-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-4px); opacity: 1; } }
+
+.aw-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 4px; border-top: 1px solid #e2e4e9; }
+.aw-form textarea { flex: 1; min-height: 44px; max-height: 120px; padding: 11px 12px; border: 1px solid #e2e4e9; border-radius: 13px; color: #0b0d12; background: #f7f8fa; font: 400 14.5px/1.4 'IBM Plex Sans', sans-serif; resize: none; field-sizing: content; }
+.aw-form textarea:focus { outline: 2px solid #2166e8; outline-offset: 0; background: #fff; }
+.aw-send { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 13px; color: #fff; background: #2166e8; cursor: pointer; }
+.aw-send:disabled { cursor: default; opacity: .45; }
+.aw-send svg { width: 19px; height: 19px; }
+.aw-foot { margin: 0; padding: 3px 14px 10px; color: #5f6673; font-size: 11.5px; text-align: center; }
+
+/* En Mi rutina sube para no tapar la barra fija de Guardar. */
+.aw-launcher.is-raised { bottom: 104px; }
+.aw-panel.is-raised { bottom: 172px; height: min(580px, calc(100svh - 200px)); }
+
+/* En celular el botón queda sobre la barra inferior y el chat ocupa la pantalla. */
+@media (max-width: 860px) {
+  .aw-launcher { right: 14px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); min-height: 50px; padding: 0 16px 0 14px; font-size: 14px; }
+  .aw-launcher.is-raised { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  .aw-launcher.is-open { display: none; }
+  .aw-panel { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; z-index: 60; }
+}
+@media (prefers-reduced-motion: reduce) { .aw-panel, .aw-typing i { animation: none; } }

@@ -1,0 +1,62 @@
+/* Alergias, preferencias e ideas de comida (estilo C) */
+.np-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+.np-card { display: grid; gap: 12px; padding: 22px 24px; }
+.np-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.np-head h2 { margin: 0; font: 800 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.np-count { min-width: 28px; padding: 3px 9px; border-radius: 9px; color: #5f6673; background: #f4f5f7; font-size: 13px; font-weight: 700; text-align: center; }
+.np-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 9px; color: #2166e8; background: #eaf1fd; font-size: 12.5px; font-weight: 700; }
+.np-badge svg { width: 14px; height: 14px; }
+.np-muted { margin: -4px 0 0; color: var(--client-muted); font-size: 14px; line-height: 1.5; }
+.np-error { margin: 0; padding: 9px 12px; border-radius: 10px; color: #8f2824; background: #fff0ee; font-size: 13.5px; }
+.np-empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border: 1px dashed var(--client-line); border-radius: 14px; color: var(--client-muted); font-size: 13.5px; }
+.np-empty svg { width: 17px; height: 17px; flex: none; color: #2166e8; }
+
+.np-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.np-form input { grid-column: 1 / -1; min-height: 44px; padding: 0 12px; border: 1px solid var(--client-line); border-radius: 12px; font: 400 15px 'IBM Plex Sans', sans-serif; }
+.np-form input:focus { outline: 2px solid #2166e8; outline-offset: 0; }
+.np-type { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--client-line); border-radius: 12px; background: #f4f5f7; }
+.np-type button { flex: 1; min-height: 34px; border: 0; border-radius: 9px; color: var(--client-muted); background: transparent; font: 600 13.5px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.np-type button.is-on.allergy { color: #fff; background: #c8412a; }
+.np-type button.is-on.pref { color: #fff; background: #0b0d12; }
+.np-add { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; border: 0; border-radius: 12px; color: #fff; background: #2166e8; font: 700 14px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.np-add:disabled { cursor: default; opacity: .5; }
+.np-add svg { width: 17px; height: 17px; }
+
+.np-sub { margin: 4px 0 -4px; color: var(--client-muted); font: 700 12px 'IBM Plex Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.np-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.np-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 5px 5px 5px 11px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.np-chips .is-allergy { color: #8f2824; background: #fde9e7; }
+.np-chips .is-pref { color: #0b0d12; background: #eef0f3; }
+.np-chips button { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; color: inherit; background: #ffffff99; cursor: pointer; }
+.np-chips button:hover:not(:disabled) { background: #fff; }
+.np-chips button svg { width: 13px; height: 13px; }
+
+.np-moments { display: flex; flex-wrap: wrap; gap: 6px; }
+.np-moments button { padding: 7px 13px; border: 1px solid var(--client-line); border-radius: 999px; color: var(--client-muted); background: #fff; font: 600 13.5px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.np-moments button.is-on { border-color: #0b0d12; color: #fff; background: #0b0d12; }
+.np-suggest { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #2166e8, #4f8bf2); box-shadow: 0 8px 20px #2166e84d; font: 700 15px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.np-suggest:disabled { cursor: default; opacity: .65; }
+.np-suggest svg { width: 18px; height: 18px; }
+
+.np-results { display: grid; gap: 8px; }
+.np-meta { margin: 0; color: var(--client-muted); font-size: 13px; }
+.np-option { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--client-line); border-radius: 14px; background: #fafbfc; }
+.np-option-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.np-option h3 { margin: 0; font-size: 15.5px; }
+.np-option-head span { flex: none; color: #3f7a0e; font-size: 13px; font-weight: 700; }
+.np-option p { margin: 0; color: #2c313a; font-size: 14px; line-height: 1.5; }
+.np-foods { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.np-foods li { padding: 3px 9px; border-radius: 8px; color: #164ea8; background: #e9effc; font-size: 12.5px; font-weight: 600; }
+.np-ask { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 6px 0; border: 0; color: #2166e8; background: none; font: 600 14px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.np-ask svg { width: 15px; height: 15px; }
+
+/* En el registro de alimentos se avisa si el alimento está en la lista. */
+.nutrition-exclusion-badge { margin-left: auto; padding: 2px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.nutrition-exclusion-badge.is-allergy { color: #8f2824; background: #fde9e7; }
+.nutrition-exclusion-badge.is-pref { color: #5f6673; background: #eef0f3; }
+
+@media (max-width: 1100px) { .np-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .np-card { padding: 18px; }
+  .np-form { grid-template-columns: minmax(0, 1fr); }
+}

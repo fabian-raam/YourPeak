@@ -22,7 +22,6 @@ import ClientAvailability from './pages/ClientAvailability'
 import ClientRoutine from './pages/ClientRoutine'
 import ClientNutrition from './pages/ClientNutrition'
 import ClientProgress from './pages/ClientProgress'
-import ClientAssistant from './pages/ClientAssistant'
 import ClientInitialProfile from './pages/ClientInitialProfile'
 import './App.css'
 
@@ -248,7 +247,7 @@ export default function App() {
   </AdminLayout>
 
   if (isActive) return <ClientLayout user={user} section={clientSection} onNavigate={navigateClient}
-    onLogout={logout} logoutBusy={busy} error={error}>
+    onLogout={logout} logoutBusy={busy} error={error} onExpired={sessionExpired}>
     {clientSection === 'perfil'
       ? <ClientInitialProfile user={user} onExpired={sessionExpired} />
       : ['inicio', 'membresia'].includes(clientSection)
@@ -261,8 +260,6 @@ export default function App() {
             ? <ClientNutrition onExpired={sessionExpired} />
             : clientSection === 'progreso'
               ? <ClientProgress onExpired={sessionExpired} onNavigate={navigateClient} />
-              : clientSection === 'asistente'
-                ? <ClientAssistant user={user} onExpired={sessionExpired} />
               : <ClientExercises onExpired={sessionExpired} />}
   </ClientLayout>
 
