@@ -3,6 +3,7 @@ package com.yourpeak.backend.service;
 import com.yourpeak.backend.dto.AsistenteRequest;
 import com.yourpeak.backend.dto.AsistenteResponse;
 import com.yourpeak.backend.dto.PerfilInicialResponse;
+import com.yourpeak.backend.model.ExclusionAlimentaria;
 import com.yourpeak.backend.service.ia.ClienteGemini;
 import com.yourpeak.backend.service.ia.LimiteChatIa;
 import org.springframework.http.HttpStatus;
@@ -33,12 +34,17 @@ public class AsistenteService {
     private final ClienteGemini gemini;
     private final LimiteChatIa limite;
     private final PerfilClienteService perfilService;
+    private final ExclusionAlimentariaService exclusionService;
+    private final NutricionService nutricionService;
     private final ObjectMapper json = JsonMapper.builder().build();
 
-    public AsistenteService(ClienteGemini gemini, LimiteChatIa limite, PerfilClienteService perfilService) {
+    public AsistenteService(ClienteGemini gemini, LimiteChatIa limite, PerfilClienteService perfilService,
+                            ExclusionAlimentariaService exclusionService, NutricionService nutricionService) {
         this.gemini = gemini;
         this.limite = limite;
         this.perfilService = perfilService;
+        this.exclusionService = exclusionService;
+        this.nutricionService = nutricionService;
     }
 
     public AsistenteResponse responder(Long idUsuario, AsistenteRequest request) {
@@ -54,7 +60,8 @@ public class AsistenteService {
                     "Alcanzaste las " + limite.maximoDiario() + " consultas de hoy al asistente. Vuelve mañana.");
         }
 
-        Optional<Respuesta> respuesta = gemini.conversarJson(instrucciones(perfil), contenidos(request))
+        var exclusiones = exclusionService.delCliente(nutricionService.validarClienteActivo(idUsuario).getIdCliente());
+        Optional<Respuesta> respuesta = gemini.conversarJson(instrucciones(perfil, exclusiones), contenidos(request))
                 .flatMap(this::leer);
         if (respuesta.isEmpty()) {
             limite.devolver(idUsuario);
@@ -70,6 +77,14 @@ public class AsistenteService {
 
     /** Reglas del asistente más el perfil del cliente para personalizar las respuestas. */
     static String instrucciones(PerfilInicialResponse perfil) {
+        return instrucciones(perfil, List.of());
+    }
+
+    static String instrucciones(PerfilInicialResponse perfil, List<ExclusionAlimentaria> exclusiones) {
+        String alergias = exclusiones.stream().filter(ExclusionAlimentaria::esAlergia)
+                .map(ExclusionAlimentaria::getNombre).reduce((a, b) -> a + ", " + b).orElse(null);
+        String preferencias = exclusiones.stream().filter(e -> !e.esAlergia())
+                .map(ExclusionAlimentaria::getNombre).reduce((a, b) -> a + ", " + b).orElse(null);
         StringBuilder datos = new StringBuilder();
         agregar(datos, "Objetivo", perfil.objetivo());
         agregar(datos, "Nivel de experiencia", perfil.nivelExperiencia());
@@ -101,7 +116,11 @@ public class AsistenteService {
                 Si la pregunta está fuera de tema, usa enTema=false y una respuesta vacía.
 
                 Datos del cliente (úsalos para personalizar, sin repetirlos todos):
-                """ + (datos.isEmpty() ? "- Sin datos de perfil.\n" : datos);
+                """ + (datos.isEmpty() ? "- Sin datos de perfil.\n" : datos)
+                + (alergias == null ? "" : "\nALERGIAS del cliente: " + alergias
+                    + ". NUNCA sugieras alimentos, preparaciones ni derivados que los contengan.\n")
+                + (preferencias == null ? "" : "\nNo consume por preferencia: " + preferencias
+                    + ". Evítalos en tus sugerencias.\n");
     }
 
     private static void agregar(StringBuilder datos, String nombre, String valor) {

@@ -31,12 +31,18 @@ class AsistenteServicioTests {
     private final ClienteGemini gemini = mock(ClienteGemini.class);
     private final PerfilClienteService perfiles = mock(PerfilClienteService.class);
     private final LimiteChatIa limite = new LimiteChatIa(2, Clock.fixed(Instant.parse("2026-11-27T15:00:00Z"), ZoneId.of("America/Lima")));
-    private final AsistenteService servicio = new AsistenteService(gemini, limite, perfiles);
+    private final ExclusionAlimentariaService exclusiones = mock(ExclusionAlimentariaService.class);
+    private final NutricionService nutricion = mock(NutricionService.class);
+    private final AsistenteService servicio = new AsistenteService(gemini, limite, perfiles, exclusiones, nutricion);
     private final PerfilInicialResponse perfil = new PerfilInicialResponse(true, 1, "Ganar masa muscular", 1, "Principiante",
             2, "Moderado", "F", new BigDecimal("61.50"), new BigDecimal("165.00"), null, null);
 
     {
         when(perfiles.consultar(7L)).thenReturn(perfil);
+        com.yourpeak.backend.model.Cliente cliente = mock(com.yourpeak.backend.model.Cliente.class);
+        when(cliente.getIdCliente()).thenReturn(3L);
+        when(nutricion.validarClienteActivo(7L)).thenReturn(cliente);
+        when(exclusiones.delCliente(3L)).thenReturn(List.of());
         when(gemini.configurado()).thenReturn(true);
     }
 
@@ -118,5 +124,16 @@ class AsistenteServicioTests {
         assertTrue(instrucciones.contains("Objetivo: Ganar masa muscular"));
         assertTrue(instrucciones.contains("Peso: 61.5 kg"));
         assertTrue(instrucciones.contains("SOLO respondes sobre alimentación"));
+    }
+
+    @Test
+    void lasInstruccionesIncluyenAlergiasYPreferencias() {
+        var cliente = mock(com.yourpeak.backend.model.Cliente.class);
+        String instrucciones = AsistenteService.instrucciones(perfil, List.of(
+                new com.yourpeak.backend.model.ExclusionAlimentaria(cliente, "Maní", "ALERGIA"),
+                new com.yourpeak.backend.model.ExclusionAlimentaria(cliente, "Hígado", "PREFERENCIA")));
+
+        assertTrue(instrucciones.contains("ALERGIAS del cliente: Maní"));
+        assertTrue(instrucciones.contains("No consume por preferencia: Hígado"));
     }
 }

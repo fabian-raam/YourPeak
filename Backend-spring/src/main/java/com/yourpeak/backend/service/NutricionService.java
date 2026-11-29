@@ -107,7 +107,7 @@ public class NutricionService {
         ingestaRepository.delete(ingesta);
     }
 
-    private Cliente validarClienteActivo(Long idUsuario) {
+    Cliente validarClienteActivo(Long idUsuario) {
         if (idUsuario == null || administradorRepository.existsByUsuario_IdUsuario(idUsuario)) {
             throw accesoDenegado();
         }

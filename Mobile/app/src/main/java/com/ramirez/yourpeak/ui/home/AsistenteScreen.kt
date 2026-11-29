@@ -72,6 +72,8 @@ fun AsistenteScreen(
     nombre: String?,
     idUsuario: Long?,
     repository: AsistenteRepository,
+    preguntaInicial: String? = null,
+    alUsarPreguntaInicial: () -> Unit = {},
     alVolver: () -> Unit
 ) {
     val viewModel: AsistenteViewModel = viewModel(
@@ -80,6 +82,13 @@ fun AsistenteScreen(
     )
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     BackHandler(onBack = alVolver)
+    // Una pregunta enviada desde otra pantalla (por ejemplo, Nutrición) se manda al abrir.
+    LaunchedEffect(preguntaInicial) {
+        if (!preguntaInicial.isNullOrBlank()) {
+            viewModel.enviar(preguntaInicial)
+            alUsarPreguntaInicial()
+        }
+    }
     ContenidoAsistente(
         nombre = nombre,
         estado = estado,

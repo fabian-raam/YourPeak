@@ -3,6 +3,8 @@ package com.ramirez.yourpeak.data.repository
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.ramirez.yourpeak.data.model.ApiErrorResponse
+import com.ramirez.yourpeak.data.model.ExclusionAlimentariaRequest
+import com.ramirez.yourpeak.data.model.SugerenciaComidaRequest
 import com.ramirez.yourpeak.data.model.AlimentoNutricionResponse
 import com.ramirez.yourpeak.data.model.IngestaNutricionResponse
 import com.ramirez.yourpeak.data.model.RegistrarIngestaRequest
@@ -52,6 +54,28 @@ class NutricionRepository(
         }
         return if (respuesta.isSuccessful) ResultadoNutricion.Exito(Unit)
         else ResultadoNutricion.Error(mensajeError(respuesta))
+    }
+
+    suspend fun listarExclusiones(idUsuario: Long) = ejecutar { api.listarExclusiones(apiKey, idUsuario) }
+
+    suspend fun agregarExclusion(idUsuario: Long, nombre: String, tipo: String) = ejecutar {
+        api.agregarExclusion(apiKey, idUsuario, ExclusionAlimentariaRequest(nombre.trim(), tipo))
+    }
+
+    suspend fun eliminarExclusion(idUsuario: Long, idExclusion: Long): ResultadoNutricion<Unit> {
+        val respuesta = try {
+            api.eliminarExclusion(apiKey, idUsuario, idExclusion)
+        } catch (_: IOException) {
+            return ResultadoNutricion.Error("No se pudo conectar con el servidor.")
+        } catch (_: RuntimeException) {
+            return ResultadoNutricion.Error("El servidor devolvió una respuesta inválida.")
+        }
+        return if (respuesta.isSuccessful) ResultadoNutricion.Exito(Unit)
+        else ResultadoNutricion.Error(mensajeError(respuesta))
+    }
+
+    suspend fun sugerir(idUsuario: Long, momento: String?) = ejecutar {
+        api.sugerirComidas(apiKey, idUsuario, SugerenciaComidaRequest(momento))
     }
 
     private suspend fun <T : Any> ejecutar(

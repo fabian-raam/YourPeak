@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Brand from './Brand'
 import Icon from './Icon'
+import AssistantWidget from './AssistantWidget'
 import { clientSections } from '../utils/clientSections'
 import { fullName, initials, membershipDate } from '../utils/format'
 import './ClientLayout.css'
@@ -20,7 +21,10 @@ function remainingDays(plan) {
   return { left, total }
 }
 
-export default function ClientLayout({ user, section, onNavigate, onLogout, logoutBusy, error, children }) {
+// El coach con IA no aparece en Perfil ni en Membresía.
+const SECTIONS_WITHOUT_COACH = ['perfil', 'membresia']
+
+export default function ClientLayout({ user, section, onNavigate, onLogout, logoutBusy, error, onExpired, children }) {
   const accountMenu = useRef(null)
   const trainingMenu = useRef(null)
   const heading = useRef(null)
@@ -76,7 +80,6 @@ export default function ClientLayout({ user, section, onNavigate, onLogout, logo
         </div>
         {link('nutricion', <><Icon name="food" /> Nutrición</>)}
         {link('progreso', <><Icon name="activity" /> Mi progreso</>)}
-        {link('asistente', <><Icon name="sparkles" /> Asistente IA</>)}
         {link('membresia', <><Icon name="card" /> Mi membresía</>)}
       </nav>
       <div className="client-sidebar-footer">
@@ -143,8 +146,8 @@ export default function ClientLayout({ user, section, onNavigate, onLogout, logo
       </details>
       {link('nutricion', <><Icon name="food" /> Nutrición</>)}
       {link('progreso', <><Icon name="activity" /> Progreso</>)}
-      {link('asistente', <><Icon name="sparkles" /> IA</>)}
-      {link('membresia', <><Icon name="card" /> Plan</>)}
+      {link('membresia', <><Icon name="card" /> Membresía</>)}
     </nav>
+    {!SECTIONS_WITHOUT_COACH.includes(section) && <AssistantWidget user={user} onExpired={onExpired} raised={section === 'mi-rutina'} />}
   </div>
 }

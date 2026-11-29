@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import Icon from '../components/Icon'
+import Icon from './Icon'
 import { askAssistant } from '../services/assistant'
-import './ClientAssistant.css'
+import { OPEN_ASSISTANT_EVENT } from '../utils/assistantEvents'
+import './AssistantWidget.css'
 
 const STORAGE_KEY = 'yp-asistente'
 const MAX_QUESTION = 500
 const suggestions = [
   { icon: 'food', text: '¿Qué puedo comer antes de entrenar?' },
-  { icon: 'food', text: 'Dame ideas de cenas altas en proteína' },
+  { icon: 'food', text: '¿Qué ceno evitando los alimentos de mi lista?' },
   { icon: 'dumbbell', text: '¿Cómo hago una sentadilla con buena técnica?' },
   { icon: 'activity', text: '¿Cuánto debo descansar entre series?' },
-  { icon: 'food', text: '¿Cuánta agua debería tomar al día?' },
-  { icon: 'dumbbell', text: 'Ejercicios de calentamiento para piernas' },
 ]
 
 // La conversación solo vive en esta pestaña; si el almacenamiento falla, empieza vacía.
@@ -50,18 +49,51 @@ function FormattedText({ text }) {
     : <p key={index}>{block}</p>)
 }
 
-export default function ClientAssistant({ user, onExpired }) {
+/** Botón flotante con el chat de alimentación y ejercicio. */
+export default function AssistantWidget({ user, onExpired, raised = false }) {
+  const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState(loadMessages)
   const [question, setQuestion] = useState('')
   const [sending, setSending] = useState(false)
   const [remaining, setRemaining] = useState(null)
   const list = useRef(null)
   const input = useRef(null)
+  const launcher = useRef(null)
+  const pending = useRef(null)
 
   useEffect(() => { saveMessages(messages) }, [messages])
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
-  }, [messages, sending])
+    if (open) list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
+  }, [messages, sending, open])
+  useEffect(() => { if (open) input.current?.focus() }, [open])
+
+  useEffect(() => {
+    const onOpen = event => {
+      setOpen(true)
+      const pregunta = event.detail?.pregunta
+      if (pregunta) pending.current = pregunta
+    }
+    window.addEventListener(OPEN_ASSISTANT_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, onOpen)
+  })
+
+  // Una pregunta enviada desde otra pantalla se manda en cuanto el panel está abierto.
+  useEffect(() => {
+    if (open && pending.current && !sending) {
+      const pregunta = pending.current
+      pending.current = null
+      send(pregunta)
+    }
+  })
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = event => {
+      if (event.key === 'Escape') { setOpen(false); launcher.current?.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
 
   async function send(text, base = messages) {
     const pregunta = text.trim()
@@ -100,79 +132,71 @@ export default function ClientAssistant({ user, onExpired }) {
 
   const empty = messages.length === 0
 
-  return <div className="ca-page">
-    <section className="ca-chat" aria-label="Conversación con el asistente">
-      <header className="ca-head">
-        <span className="ca-avatar" aria-hidden="true"><Icon name="sparkles" /></span>
+  return <>
+    {open && <section className={`aw-panel${raised ? ' is-raised' : ''}`} role="dialog" aria-label="Coach Your Peak">
+      <header className="aw-head">
+        <span className="aw-avatar" aria-hidden="true"><Icon name="sparkles" /></span>
         <div>
           <h2>Coach Your Peak</h2>
-          <p><span className="ca-dot" aria-hidden="true" /> Alimentación y ejercicio</p>
+          <p><span className="aw-dot" aria-hidden="true" /> Alimentación y ejercicio</p>
         </div>
-        {!empty && <button type="button" className="ca-reset" onClick={reset} disabled={sending} aria-label="Nueva conversación">
-          <Icon name="refresh" /> <span>Nueva conversación</span>
+        {!empty && <button type="button" className="aw-icon" onClick={reset} disabled={sending} aria-label="Nueva conversación" title="Nueva conversación">
+          <Icon name="refresh" />
         </button>}
+        <button type="button" className="aw-icon" onClick={() => { setOpen(false); launcher.current?.focus() }} aria-label="Cerrar coach">
+          <Icon name="close" />
+        </button>
       </header>
 
-      <div className="ca-messages" ref={list} aria-live="polite">
-        {empty ? <div className="ca-welcome">
-          <span className="ca-welcome-icon" aria-hidden="true"><Icon name="sparkles" /></span>
-          <h3>Hola{user?.nombre ? `, ${user.nombre}` : ''}. ¿En qué te ayudo hoy?</h3>
-          <p>Pregúntame sobre comidas, macronutrientes, hidratación, técnica de ejercicios, rutinas o recuperación.
-            Uso tu perfil para darte respuestas a tu medida.</p>
-          <div className="ca-suggestions">
+      <div className="aw-messages" ref={list} aria-live="polite">
+        {empty ? <div className="aw-welcome">
+          <h3>Hola{user?.nombre ? `, ${user.nombre}` : ''}. ¿En qué te ayudo?</h3>
+          <p>Pregúntame sobre comidas, macronutrientes, hidratación, técnica de ejercicios o recuperación.
+            Tengo en cuenta tu perfil y tu lista de alergias y preferencias.</p>
+          <div className="aw-suggestions">
             {suggestions.map(item => <button type="button" key={item.text} onClick={() => send(item.text)} disabled={sending}>
               <Icon name={item.icon} /> {item.text}
             </button>)}
           </div>
         </div> : messages.map((message, index) => <div key={index}
-          className={`ca-msg ${message.role === 'user' ? 'is-user' : 'is-bot'}${message.error ? ' is-error' : ''}${message.onTopic === false ? ' is-off' : ''}`}>
-          {message.role !== 'user' && <span className="ca-msg-avatar" aria-hidden="true"><Icon name={message.error ? 'info' : 'sparkles'} /></span>}
-          <div className="ca-bubble">
+          className={`aw-msg ${message.role === 'user' ? 'is-user' : 'is-bot'}${message.error ? ' is-error' : ''}${message.onTopic === false ? ' is-off' : ''}`}>
+          <div className="aw-bubble">
             {message.role === 'user' ? <p>{message.text}</p> : <FormattedText text={message.text} />}
-            {message.error && message.retry && <button type="button" className="ca-retry" onClick={() => retry(index)} disabled={sending}>
+            {message.error && message.retry && <button type="button" className="aw-retry" onClick={() => retry(index)} disabled={sending}>
               <Icon name="refresh" /> Reintentar
             </button>}
           </div>
         </div>)}
-        {sending && <div className="ca-msg is-bot">
-          <span className="ca-msg-avatar" aria-hidden="true"><Icon name="sparkles" /></span>
-          <div className="ca-bubble ca-typing" role="status" aria-label="El asistente está escribiendo"><i /><i /><i /></div>
+        {sending && <div className="aw-msg is-bot">
+          <div className="aw-bubble aw-typing" role="status" aria-label="El coach está escribiendo"><i /><i /><i /></div>
         </div>}
       </div>
 
-      <form className="ca-form" onSubmit={event => { event.preventDefault(); send(question) }}>
-        <label htmlFor="ca-input" className="sr-only">Tu pregunta</label>
-        <textarea id="ca-input" ref={input} rows={1} maxLength={MAX_QUESTION} value={question} disabled={sending}
-          placeholder="Escribe tu pregunta sobre alimentación o ejercicio…"
+      <form className="aw-form" onSubmit={event => { event.preventDefault(); send(question) }}>
+        <label htmlFor="aw-input" className="sr-only">Tu pregunta</label>
+        <textarea id="aw-input" ref={input} rows={1} maxLength={MAX_QUESTION} value={question} disabled={sending}
+          placeholder="Pregunta sobre alimentación o ejercicio…"
           onChange={event => setQuestion(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault(); send(question)
             }
           }} />
-        <button type="submit" className="ca-send" disabled={sending || !question.trim()} aria-label="Enviar pregunta">
+        <button type="submit" className="aw-send" disabled={sending || !question.trim()} aria-label="Enviar pregunta">
           <Icon name="arrow" />
         </button>
       </form>
-      <p className="ca-foot">
+      <p className="aw-foot">
         {remaining ? `Te quedan ${remaining.left} de ${remaining.limit} consultas hoy · ` : ''}
-        Orientación general: no reemplaza a un médico ni a un nutricionista.
+        No reemplaza a un médico ni a un nutricionista.
       </p>
-    </section>
+    </section>}
 
-    <aside className="ca-side">
-      <section className="client-card ca-card">
-        <h3>Qué puedo responder</h3>
-        <ul className="ca-topics">
-          <li><Icon name="food" /><div><strong>Alimentación</strong><small>Comidas, porciones, proteínas, hidratación y suplementos comunes.</small></div></li>
-          <li><Icon name="dumbbell" /><div><strong>Ejercicio</strong><small>Técnica, rutinas, calentamiento, cardio y descanso.</small></div></li>
-          <li><Icon name="shield" /><div><strong>Con cuidado</strong><small>Ante dolor, lesiones o condiciones médicas te recomendaré a un profesional.</small></div></li>
-        </ul>
-      </section>
-      <section className="client-card ca-card ca-card-dark">
-        <h3>Solo temas del gimnasio</h3>
-        <p>Si preguntas por otros temas, el asistente te recordará que solo ayuda con alimentación y ejercicio.</p>
-      </section>
-    </aside>
-  </div>
+    <button type="button" ref={launcher} className={`aw-launcher${open ? ' is-open' : ''}${raised ? ' is-raised' : ''}`}
+      aria-expanded={open} aria-label={open ? 'Cerrar coach' : 'Abrir coach de alimentación y ejercicio'}
+      onClick={() => setOpen(value => !value)}>
+      <Icon name={open ? 'close' : 'sparkles'} />
+      {!open && <span>Coach IA</span>}
+    </button>
+  </>
 }

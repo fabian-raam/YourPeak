@@ -27,6 +27,10 @@ import com.ramirez.yourpeak.data.model.RegistroRequest
 import com.ramirez.yourpeak.data.model.RegistroResponse
 import com.ramirez.yourpeak.data.model.NuevaSolicitudAccesoRequest
 import com.ramirez.yourpeak.data.model.AsistenteRequest
+import com.ramirez.yourpeak.data.model.ExclusionAlimentaria
+import com.ramirez.yourpeak.data.model.ExclusionAlimentariaRequest
+import com.ramirez.yourpeak.data.model.SugerenciaComidaRequest
+import com.ramirez.yourpeak.data.model.SugerenciaComidaResponse
 import com.ramirez.yourpeak.data.model.AsistenteResponse
 import com.ramirez.yourpeak.data.model.SolicitudAccesoResponse
 import retrofit2.Response
@@ -216,4 +220,32 @@ interface ApiService {
         @Header("X-Client-User-Id") idUsuario: Long,
         @Body request: AsistenteRequest
     ): Response<AsistenteResponse>
+
+    @GET("api/cliente/nutricion/exclusiones")
+    suspend fun listarExclusiones(
+        @Header("X-Internal-Api-Key") apiKey: String,
+        @Header("X-Client-User-Id") idUsuario: Long
+    ): Response<List<ExclusionAlimentaria>>
+
+    @POST("api/cliente/nutricion/exclusiones")
+    suspend fun agregarExclusion(
+        @Header("X-Internal-Api-Key") apiKey: String,
+        @Header("X-Client-User-Id") idUsuario: Long,
+        @Body request: ExclusionAlimentariaRequest
+    ): Response<ExclusionAlimentaria>
+
+    @DELETE("api/cliente/nutricion/exclusiones/{idExclusion}")
+    suspend fun eliminarExclusion(
+        @Header("X-Internal-Api-Key") apiKey: String,
+        @Header("X-Client-User-Id") idUsuario: Long,
+        @Path("idExclusion") idExclusion: Long
+    ): Response<Unit>
+
+    /** Ideas de comida según lo que falta hoy, sin los alimentos excluidos. */
+    @POST("api/cliente/nutricion/sugerencias")
+    suspend fun sugerirComidas(
+        @Header("X-Internal-Api-Key") apiKey: String,
+        @Header("X-Client-User-Id") idUsuario: Long,
+        @Body request: SugerenciaComidaRequest
+    ): Response<SugerenciaComidaResponse>
 }
